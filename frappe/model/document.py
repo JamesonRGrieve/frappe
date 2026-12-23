@@ -2094,7 +2094,7 @@ class Document(_DocumentBase):
 
 		return children
 
-	def run_method(self, method: str, *args, **kwargs):
+	def run_method(self, method: str, /, *args, **kwargs):
 		"""run standard triggers, plus those in hooks"""
 
 		if method.startswith("_"):
@@ -2496,7 +2496,7 @@ class Document(_DocumentBase):
 				self._return_value = new_return_value
 
 		def compose(fn, *hooks):
-			def runner(self, method, *args, **kwargs):
+			def runner(self, method, /, *args, **kwargs):
 				add_to_return_value(self, fn(self, *args, **kwargs))
 				for f in hooks:
 					try:
