@@ -149,7 +149,9 @@ def create_dashboard_chart(args: str | dict[str, Any]):
 
 	doc.update(args)
 	if not frappe.has_permission("Dashboard Chart", "create"):
-		doc.update({"is_public": 0, "is_standard": 0, "module": None, "roles": []})
+		doc.update(
+			{"is_public": 0, "is_standard": 0, "module": None, "roles": [], "dynamic_filters_json": None}
+		)
 
 	if args.get("custom_options"):
 		doc.custom_options = json.dumps(args.get("custom_options"))
