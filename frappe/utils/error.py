@@ -146,7 +146,7 @@ def get_error_metadata() -> str:
 	"""
 	import rq
 
-	from frappe.utils.logger import sanitized_dict
+	from frappe.utils.logger import sanitize_body
 
 	metadata = {}
 
@@ -156,7 +156,7 @@ def get_error_metadata() -> str:
 			metadata["job_id"] = job.id
 			metadata["job_name"] = frappe.cstr(job.kwargs.get("method"))
 			metadata["queue"] = job.origin
-			metadata["kwargs"] = sanitized_dict(job.kwargs)
+			metadata["kwargs"] = sanitize_body(job.kwargs)
 
 			if "run_scheduled_job" in metadata["job_name"]:
 				metadata["scheduled"] = True
@@ -166,7 +166,7 @@ def get_error_metadata() -> str:
 			metadata["type"] = "http_request"
 			for key in ("method", "path", "referrer"):
 				metadata[key] = getattr(frappe.local.request, key)
-			metadata["form_dict"] = sanitized_dict(frappe.form_dict)
+			metadata["form_dict"] = sanitize_body(frappe.form_dict)
 
 		metadata["user"] = getattr(frappe.session, "user", "Unidentified")
 	except Exception:

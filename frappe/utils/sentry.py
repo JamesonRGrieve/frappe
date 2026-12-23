@@ -16,7 +16,7 @@ from sentry_sdk.utils import capture_internal_exceptions, event_from_exception
 import frappe
 import frappe.monitor
 from frappe.database.database import Database, EmptyQueryValues
-from frappe.utils.logger import sanitized_dict
+from frappe.utils.logger import MASK, MAX_BODY_DEPTH, sanitize_body, sanitized_dict
 
 
 class FrappeIntegration(Integration):
@@ -141,28 +141,6 @@ def capture_exception(message: str | None = None) -> None:
 
 	except Exception:
 		frappe.logger().error("Failed to capture exception", exc_info=True)
-
-
-MASK = "********"
-MAX_BODY_DEPTH = 20
-
-
-def sanitize_body(data, depth=0):
-	"""Mask values of secret-looking keys at any depth, including inside JSON strings (e.g. `doc`)."""
-	if depth > MAX_BODY_DEPTH:
-		return MASK
-	if isinstance(data, str):
-		if data.lstrip()[:1] in ("{", "["):
-			try:
-				return sanitize_body(json.loads(data), depth + 1)
-			except (ValueError, RecursionError):
-				pass
-		return data
-	if isinstance(data, list):
-		return [sanitize_body(d, depth + 1) for d in data]
-	if isinstance(data, dict):
-		return sanitized_dict({k: sanitize_body(v, depth + 1) for k, v in data.items()})
-	return data
 
 
 def scrub_event(event):

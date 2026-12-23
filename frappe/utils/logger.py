@@ -16,6 +16,9 @@ stream_logging = os.environ.get("FRAPPE_STREAM_LOGGING")
 json_logging = os.environ.get("FRAPPE_LOG_FORMAT") == "json"
 log_form_dict = os.environ.get("FRAPPE_LOG_FORM_DICT")
 
+MASK = "********"
+MAX_BODY_DEPTH = 20
+
 STANDARD_RECORD_KEYS = {*logging.LogRecord("", 0, "", 0, "", (), None).__dict__, "message", "asctime"}
 
 
@@ -144,12 +147,12 @@ class SiteContextFilter(logging.Filter):
 	def filter(self, record) -> bool:
 		if json_logging:
 			if log_form_dict:
-				record.form_dict = sanitized_dict(getattr(frappe.local, "form_dict", None))
+				record.form_dict = sanitize_body(getattr(frappe.local, "form_dict", None))
 			return True
 
 		if "Form Dict" not in str(record.msg):
 			site = getattr(frappe.local, "site", None)
-			form_dict = sanitized_dict(getattr(frappe.local, "form_dict", None))
+			form_dict = sanitize_body(getattr(frappe.local, "form_dict", None))
 			record.msg = str(record.msg) + f"\nSite: {site}\nForm Dict: {form_dict}"
 			return True
 
@@ -178,5 +181,23 @@ def sanitized_dict(form_dict):
 	for k in sanitized_dict:
 		for secret_kw in blocklist:
 			if secret_kw in str(k).lower():
-				sanitized_dict[k] = "********"
+				sanitized_dict[k] = MASK
 	return sanitized_dict
+
+
+def sanitize_body(data, depth=0):
+	"""Mask values of secret-looking keys at any depth, including inside JSON strings (e.g. `doc`)."""
+	if depth > MAX_BODY_DEPTH:
+		return MASK
+	if isinstance(data, str):
+		if data.lstrip()[:1] in ("{", "["):
+			try:
+				return sanitize_body(json.loads(data), depth + 1)
+			except (ValueError, RecursionError):
+				pass
+		return data
+	if isinstance(data, list):
+		return [sanitize_body(d, depth + 1) for d in data]
+	if isinstance(data, dict):
+		return sanitized_dict({k: sanitize_body(v, depth + 1) for k, v in data.items()})
+	return data
