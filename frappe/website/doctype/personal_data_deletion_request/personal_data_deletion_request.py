@@ -9,6 +9,7 @@ from frappe import _
 from frappe.core.doctype.user.user import rewrite_owner_fields
 from frappe.core.utils import find
 from frappe.model.document import Document
+from frappe.model.naming import append_number_if_name_exists
 from frappe.utils import (
 	add_days,
 	get_datetime,
@@ -311,7 +312,8 @@ class PersonalDataDeletionRequest(Document):
 		)
 
 		if ref.get("rename") and doc["name"] != self.anon:
-			frappe.rename_doc(ref["doctype"], doc["name"], self.anon, force=True, show_alert=False)
+			new_name = append_number_if_name_exists(ref["doctype"], self.anon)
+			frappe.rename_doc(ref["doctype"], doc["name"], new_name, force=True, show_alert=False)
 
 	def _anonymize_data(self, email=None, anon=None, set_data=True, commit=False):
 		email = email or self.email
