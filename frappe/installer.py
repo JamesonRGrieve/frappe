@@ -548,7 +548,9 @@ def reapply_disabled_app_state():
 
 
 def remove_app(app_name, dry_run=False, yes=False, no_backup=False, force=False):
-	"""Remove app and all linked to the app's module with the app from a site."""
+	"""Remove app and all linked to the app's module with the app from a site.
+
+	Return False if the app can't be uninstalled."""
 
 	site = frappe.local.site
 	app_on_bench = app_name in frappe.get_all_apps()
@@ -557,7 +559,7 @@ def remove_app(app_name, dry_run=False, yes=False, no_backup=False, force=False)
 	if not force:
 		if app_name not in frappe.get_installed_apps():
 			click.secho(f"App {app_name} not installed on Site {site}", fg="yellow")
-			return
+			return False
 
 		if not app_on_bench:
 			click.secho(
@@ -565,7 +567,7 @@ def remove_app(app_name, dry_run=False, yes=False, no_backup=False, force=False)
 				" Use --force to uninstall it anyway.",
 				fg="yellow",
 			)
-			return
+			return False
 
 	app_hooks = frappe.get_hooks(app_name=app_name) if app_on_bench else frappe._dict()
 
@@ -573,7 +575,7 @@ def remove_app(app_name, dry_run=False, yes=False, no_backup=False, force=False)
 	for app in frappe.get_installed_apps(_ensure_on_bench=True):
 		if app != app_name and is_required_by(app_name, app):
 			click.secho(f"App {app_name} is a dependency of {app}. Uninstall {app} first.", fg="yellow")
-			return
+			return False
 
 	print(f"Uninstalling App {app_name} from Site {site}...")
 

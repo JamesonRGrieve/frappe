@@ -1117,16 +1117,20 @@ def uninstall(context: CliCtxObj, app, dry_run, yes, no_backup, force):
 	from frappe.installer import remove_app
 	from frappe.utils.synchronization import filelock
 
+	refused = False
 	for site in context.sites:
 		try:
 			frappe.init(site)
 			frappe.connect()
 			with filelock("uninstall_app"):
-				remove_app(app_name=app, dry_run=dry_run, yes=yes, no_backup=no_backup, force=force)
+				if remove_app(app, dry_run=dry_run, yes=yes, no_backup=no_backup, force=force) is False:
+					refused = True
 		finally:
 			frappe.destroy()
 	if not context.sites:
 		raise SiteNotSpecifiedError
+	if refused:
+		sys.exit(1)
 
 
 @click.command("drop-site")
