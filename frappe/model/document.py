@@ -1175,6 +1175,8 @@ class Document(_DocumentBase):
 		self.set_user_and_timestamp()
 		self.set_docstatus()
 		self.check_if_latest()
+		if self._doc_before_save and not self.flags.ignore_permissions:
+			self._doc_before_save.check_permission("write")
 		self.set_unknown_children_as_new()
 		self.set_parent_in_children()
 		self.set_name_in_children()

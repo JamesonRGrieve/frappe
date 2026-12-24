@@ -763,6 +763,20 @@ class TestPermissions(IntegrationTestCase):
 		frappe.set_user("test2@example.com")
 		self.assertRaises(frappe.PermissionError, getdoc, "Test Blog Post", doc.name)
 
+	def test_save_permission_check(self):
+		add_user_permission("Test Blog Category", "_Test Blog Category 1", "test2@example.com")
+		content = frappe.db.get_value("Test Blog Post", "_Test Blog Post", "content")
+		allowed = {"blog_category": "_Test Blog Category 1", "content": "Changed"}
+		sent = {**frappe.get_doc("Test Blog Post", "_Test Blog Post").as_dict(), **allowed}
+		own = {**frappe.get_doc("Test Blog Post", "_Test Blog Post 1").as_dict(), "content": "Changed"}
+
+		frappe.set_user("test2@example.com")
+		self.assertRaises(frappe.PermissionError, frappe.get_doc(sent).save)
+		self.assertEqual(frappe.db.get_value("Test Blog Post", "_Test Blog Post", "content"), content)
+
+		frappe.get_doc(own).save()
+		self.assertEqual(frappe.db.get_value("Test Blog Post", "_Test Blog Post 1", "content"), "Changed")
+
 	def test_if_owner_permission_on_get_list(self):
 		doc = frappe.get_doc(
 			{
