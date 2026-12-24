@@ -6,6 +6,7 @@ import json
 from unittest.mock import patch
 
 import frappe
+from frappe.app import log_request
 from frappe.tests import IntegrationTestCase
 from frappe.utils import logger as logger_module
 from frappe.utils.logger import get_logger
@@ -77,3 +78,20 @@ class TestJSONLogging(IntegrationTestCase):
 
 		(record,) = self.read_records(stream)
 		self.assertEqual(record["request_id"], "abc")
+
+
+class TestRequestLog(IntegrationTestCase):
+	def test_request_is_logged_at_the_default_level(self):
+		logger_name = f"frappe.web-{frappe.local.site}"
+		frappe.loggers.pop(logger_name, None)
+		self.addCleanup(frappe.loggers.pop, logger_name, None)
+		with (
+			patch.object(frappe, "log_level", None),
+			patch.dict(frappe.local.conf, {"enable_frappe_logger": 1}),
+		):
+			logger = get_logger("frappe.web", allow_site=frappe.local.site, stream_only=True)
+			stream = io.StringIO()
+			logger.handlers[0].setStream(stream)
+			self.addCleanup(logger.handlers.clear)
+			log_request(frappe._dict(full_path="/api/method/ping"), frappe._dict(status_code=200))
+		self.assertIn("/api/method/ping", stream.getvalue())

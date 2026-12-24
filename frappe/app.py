@@ -266,7 +266,11 @@ def setup_read_only_mode():
 
 def log_request(request, response):
 	if hasattr(frappe.local, "conf") and frappe.local.conf.enable_frappe_logger:
-		frappe.logger("frappe.web", allow_site=frappe.local.site).info(
+		logger = frappe.logger("frappe.web", allow_site=frappe.local.site)
+		# requests are logged at INFO, which the default level leaves out
+		if not frappe.log_level and logger.level != logging.INFO:
+			logger.setLevel(logging.INFO)
+		logger.info(
 			{
 				"site": frappe.local.site,
 				"remote_addr": getattr(request, "remote_addr", "NOTFOUND"),
