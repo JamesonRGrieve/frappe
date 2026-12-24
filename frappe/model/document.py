@@ -1558,6 +1558,8 @@ class Document(_DocumentBase):
 					fail = not self.is_child_table_same(field.fieldname)
 				elif field.fieldtype == "Datetime" and value and original_value:
 					fail = get_datetime(value) != get_datetime(original_value)
+				elif field.fieldtype == "Time" and value and original_value is not None:
+					fail = get_timedelta(value) != get_timedelta(original_value)
 				elif field.fieldtype in ("Date", "Datetime", "Time"):
 					fail = str(value) != str(original_value)
 				else:

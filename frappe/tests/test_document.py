@@ -421,6 +421,18 @@ class TestDocument(IntegrationTestCase):
 			frappe.get_all("ToDo", {"name": todo.name, "date": "2026-01-05"}, pluck="name"), [todo.name]
 		)
 
+	def test_save_of_an_unchanged_set_only_once_time(self):
+		doctype = new_doctype(
+			fields=[{"fieldname": "at", "fieldtype": "Time", "label": "At", "set_only_once": 1}]
+		).insert()
+
+		for time in ("00:00:00", "09:00:00", "10:00:00"):
+			doc = frappe.get_doc(doctype=doctype.name, at=time).insert()
+			doc.save()
+
+		doc.at = "10:30:00"
+		self.assertRaises(frappe.CannotChangeConstantError, doc.save)
+
 	def test_first_save_of_a_single(self):
 		doctype = new_doctype(
 			issingle=1, fields=[{"fieldname": "note", "fieldtype": "Data", "label": "Note"}]
